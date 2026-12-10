@@ -84,44 +84,44 @@ pub enum TapeType {
 #[derive(Enum, PartialEq, Clone, Copy)]
 pub enum TapeStockParam {
     #[id = "xlii"]
-    #[name = "Maxell XL-II"]
-    MaxellXlii,
+    #[name = "Reference Chrome"]
+    ReferenceChrome,
     #[id = "sa"]
-    #[name = "TDK SA"]
-    TdkSa,
+    #[name = "STUDIO CHROME"]
+    StudioChrome,
     #[id = "ma"]
-    #[name = "TDK MA"]
-    TdkMa,
+    #[name = "METAL MASTER"]
+    MetalMaster,
     #[id = "mes"]
-    #[name = "Sony Metal-ES"]
-    SonyMetalEs,
+    #[name = "Pure Metal 60"]
+    PureMetal,
     #[id = "bcm"]
-    #[name = "BASF Chrome Maxima"]
-    BasfChromeMaxima,
+    #[name = "Chrome Supreme"]
+    ChromeSupreme,
     #[id = "exii"]
-    #[name = "Nakamichi EX-II"]
-    NakamichiExii,
+    #[name = "Precision II"]
+    PrecisionII,
     #[id = "ad"]
-    #[name = "TDK AD"]
-    TdkAd,
+    #[name = "DAILY FERRIC"]
+    DailyFerric,
     #[id = "udii"]
-    #[name = "Maxell UD-II"]
-    MaxellUdii,
+    #[name = "Everyday Chrome"]
+    EverydayChrome,
     #[id = "ux"]
-    #[name = "Sony UX"]
-    SonyUx,
+    #[name = "Standard II"]
+    StandardII,
     #[id = "d"]
-    #[name = "TDK D"]
-    TdkD,
+    #[name = "BARGAIN FERRIC"]
+    BargainFerric,
     #[id = "hf"]
-    #[name = "Sony HF"]
-    SonyHf,
+    #[name = "Budget Ferric"]
+    BudgetFerric,
     #[id = "rst"]
-    #[name = "Realistic Supertape"]
-    RealisticSupertape,
+    #[name = "Drugstore Special"]
+    DrugstoreSpecial,
     #[id = "mrx"]
-    #[name = "Memorex"]
-    Memorex,
+    #[name = "Flea Market 60"]
+    FleaMarket,
     #[id = "gen"]
     #[name = "No-Name Ferric"]
     Generic,
@@ -131,19 +131,19 @@ impl TapeStockParam {
     pub fn to_dsp(self) -> te2_dsp::tape::TapeStock {
         use te2_dsp::tape::TapeStock as S;
         match self {
-            TapeStockParam::MaxellXlii => S::MaxellXlii,
-            TapeStockParam::TdkSa => S::TdkSa,
-            TapeStockParam::TdkMa => S::TdkMa,
-            TapeStockParam::SonyMetalEs => S::SonyMetalEs,
-            TapeStockParam::BasfChromeMaxima => S::BasfChromeMaxima,
-            TapeStockParam::NakamichiExii => S::NakamichiExii,
-            TapeStockParam::TdkAd => S::TdkAd,
-            TapeStockParam::MaxellUdii => S::MaxellUdii,
-            TapeStockParam::SonyUx => S::SonyUx,
-            TapeStockParam::TdkD => S::TdkD,
-            TapeStockParam::SonyHf => S::SonyHf,
-            TapeStockParam::RealisticSupertape => S::RealisticSupertape,
-            TapeStockParam::Memorex => S::Memorex,
+            TapeStockParam::ReferenceChrome => S::ReferenceChrome,
+            TapeStockParam::StudioChrome => S::StudioChrome,
+            TapeStockParam::MetalMaster => S::MetalMaster,
+            TapeStockParam::PureMetal => S::PureMetal,
+            TapeStockParam::ChromeSupreme => S::ChromeSupreme,
+            TapeStockParam::PrecisionII => S::PrecisionII,
+            TapeStockParam::DailyFerric => S::DailyFerric,
+            TapeStockParam::EverydayChrome => S::EverydayChrome,
+            TapeStockParam::StandardII => S::StandardII,
+            TapeStockParam::BargainFerric => S::BargainFerric,
+            TapeStockParam::BudgetFerric => S::BudgetFerric,
+            TapeStockParam::DrugstoreSpecial => S::DrugstoreSpecial,
+            TapeStockParam::FleaMarket => S::FleaMarket,
             TapeStockParam::Generic => S::Generic,
         }
     }
@@ -620,7 +620,7 @@ impl Default for Te2Params {
             anomaly_pol: EnumParam::new("Anomaly Polarity", AnomalyPolarity::Off),
             res_gate: BoolParam::new("Res Gate", false),
             midi_enable: BoolParam::new("MIDI Positions", false),
-            // Chrome: matches the default stock (Maxell XL-II, Type II) so a
+            // Chrome: matches the default stock (Reference Chrome, Type II) so a
             // fresh instance isn't born with a mis-set deck. Old sessions
             // carry their own saved value.
             tape_type: EnumParam::new("Tape Type", TapeType::Chrome),
@@ -664,7 +664,7 @@ impl Default for Te2Params {
                 .with_value_to_string(formatters::v2s_f32_percentage(0))
                 .with_string_to_value(formatters::s2v_f32_percentage()),
 
-            tape_stock: EnumParam::new("Tape Stock", TapeStockParam::MaxellXlii),
+            tape_stock: EnumParam::new("Tape Stock", TapeStockParam::ReferenceChrome),
             aging_on: BoolParam::new("Tape Aging", true),
             aging_freeze: BoolParam::new("Freeze Aging", false),
             tape_age: Arc::new(AtomicF32::new(0.0)),

@@ -135,7 +135,7 @@ impl Default for EngineParams {
             res_active: true,
             out_drive: 0.0,
             tape_kind: TapeKind::I,
-            stock: TapeStock::MaxellXlii,
+            stock: TapeStock::ReferenceChrome,
             aging_on: true,
             aging_freeze: false,
             condition: 0.35,
@@ -237,6 +237,8 @@ pub struct Te2Engine {
 
     params: EngineParams,
     control_countdown: u32,
+    /// Audio channels actually processed: 2, or 1 for the mono fast path.
+    channels: usize,
 }
 
 impl Te2Engine {
@@ -299,6 +301,7 @@ impl Te2Engine {
             dry_level_g: Smoothed::new(params.dry_level, smooth),
             params,
             control_countdown: 0,
+            channels: 2,
         };
         engine.apply_params();
         engine.refresh_wear();
@@ -401,6 +404,34 @@ impl Te2Engine {
     /// STP/EJ pressed twice: pop the cassette and put in a fresh one. Also
     /// flushes the signal in flight — with no tape in the well there is no
     /// loop for it to live in.
+    /// Choose how many audio channels the engine runs: 2 (default), or 1 for
+    /// the mono fast path, which skips the right channel's whole record /
+    /// magnetics / filter chain (about half the CPU). In mono, `process`
+    /// ignores `right` and returns the left result on both outputs; that left
+    /// result is bit-identical to what the stereo path produces for the same
+    /// left input. The tape still gets both tracks written, so going back to
+    /// stereo picks up real material.
+    pub fn set_channels(&mut self, channels: usize) {
+        let channels = channels.clamp(1, 2);
+        if channels == self.channels {
+            return;
+        }
+        if channels == 2 {
+            // The right chain sat idle: start it clean rather than from
+            // whatever state it held when it was parked.
+            self.record_bw[1].iter_mut().for_each(|b| b.reset());
+            self.record_eq[1].reset();
+            self.repro_eq[1].reset();
+            self.hysteresis[1].reset();
+            self.oversamplers[1].reset();
+            self.fb_dc[1].reset();
+            self.ota_hp[1].reset();
+            self.ota_lp[1].reset();
+            self.fb_sample[1] = self.fb_sample[0];
+        }
+        self.channels = channels;
+    }
+
     pub fn eject(&mut self) {
         self.reel.reset();
         self.fb_sample = [0.0; 2];
@@ -664,10 +695,11 @@ impl Te2Engine {
         let dt_os = 1.0 / (os_factor.factor() as f64 * self.sample_rate);
         let noise_amount = self.params.noise_amount * self.noise_wear_mul;
 
+        let n_ch = self.channels;
         let dry = [left, right];
         let mut rec = [0.0f32; 2];
         let mut vu_in = 0.0f32;
-        for ch in 0..2 {
+        for ch in 0..n_ch {
             let fb = self.fb_dc[ch].highpass(self.fb_dc_coeff, self.fb_sample[ch]) * feedback;
             let sum = dry[ch] * tape_in + fb;
 
@@ -697,6 +729,9 @@ impl Te2Engine {
             }
             rec[ch] = shaped;
         }
+        if n_ch == 1 {
+            rec[1] = rec[0]; // both tracks get the mono signal
+        }
 
         // VU ballistics (attack faster than release).
         let coeff = if vu_in > self.vu_env {
@@ -721,7 +756,7 @@ impl Te2Engine {
 
         let tape_raw = self.reel.read(HEAD_GAP);
         let mut out = [0.0f32; 2];
-        for ch in 0..2 {
+        for ch in 0..n_ch {
             let tape = self.repro_eq[ch].process(tape_raw[ch]) * dropout_gains[ch];
             // Block diagram order: repro -> HPF -> LPF(+res) -> feedback
             // origin. Every regeneration is re-filtered, and the HPF lands
@@ -734,6 +769,9 @@ impl Te2Engine {
             // Final safety clamp: protects the host from pathological states
             // without ever engaging in normal use.
             out[ch] = driven.clamp(-4.0, 4.0);
+        }
+        if n_ch == 1 {
+            out[1] = out[0];
         }
 
         (out[0], out[1])
@@ -1400,6 +1438,36 @@ mod tests {
     }
 
     #[test]
+    fn mono_path_matches_stereo_left_exactly() {
+        // The mono fast path must not change the sound: its output is the
+        // stereo path's left channel, bit for bit — through feedback, noise,
+        // wow/flutter and a self-oscillating filter.
+        let mut p = clinical(0.2, 0.9);
+        p.noise_amount = 1.0;
+        p.condition = 0.5;
+        p.res = 0.8;
+        p.mod_amount = 0.3;
+        let mut stereo = engine_48k();
+        let mut mono = engine_48k();
+        mono.set_channels(1);
+        stereo.set_params(&p);
+        mono.set_params(&p);
+        for k in 0..48_000 {
+            let x = if k % 9_000 < 600 { 0.7 } else { 0.0 };
+            let (sl, _) = stereo.process(x, x);
+            let (ml, mr) = mono.process(x, 0.0);
+            assert_eq!(sl.to_bits(), ml.to_bits(), "diverged at sample {k}");
+            assert_eq!(ml.to_bits(), mr.to_bits());
+        }
+        // And back to stereo without a blow-up.
+        mono.set_channels(2);
+        for _ in 0..4_800 {
+            let (l, r) = mono.process(0.0, 0.0);
+            assert!(l.is_finite() && r.is_finite() && r.abs() < 4.0);
+        }
+    }
+
+    #[test]
     fn eject_clears_the_tape() {
         let mut e = engine_48k();
         e.set_params(&clinical(0.25, 0.8));
@@ -1512,7 +1580,7 @@ mod tests {
 
     #[test]
     fn tape_ages_only_while_rolling() {
-        // Maxell XL-II: 3600 s to fully worn, so 1 s of rolling = ~2.78e-4.
+        // Reference Chrome: 3600 s to fully worn, so 1 s of rolling = ~2.78e-4.
         let mut e = engine_48k();
         let base = clinical(0.3, 0.0);
         e.set_params(&base);
@@ -1635,14 +1703,14 @@ mod tests {
             (sum_sq / 48_000.0).sqrt()
         };
         // Hot: the no-name ferric runs out of headroom well before the XL-II.
-        let premium_hot = level(TapeStock::MaxellXlii, 0.9);
+        let premium_hot = level(TapeStock::ReferenceChrome, 0.9);
         let budget_hot = level(TapeStock::Generic, 0.9);
         assert!(
             budget_hot < premium_hot * 0.92,
             "budget stock should compress hot signal: XL-II {premium_hot:.3} generic {budget_hot:.3}"
         );
         // Quiet: small-signal gain stays in the same ballpark (unity-ish).
-        let premium_q = level(TapeStock::MaxellXlii, 0.05);
+        let premium_q = level(TapeStock::ReferenceChrome, 0.05);
         let budget_q = level(TapeStock::Generic, 0.05);
         let ratio_db = 20.0 * (budget_q / premium_q).log10();
         assert!(

@@ -1,10 +1,11 @@
 //! Tape stock: the brand-grade of the cassette in the well. A separate axis
 //! from the IEC formulation switch (NM/CH/MT) — stock sets how fast the tape
 //! wears, its base hiss, and how much headroom the oxide has before it
-//! squashes. Named after real, well-documented consumer cassettes.
+//! squashes. The names are invented: tier x formulation, in the voice of an
+//! early-90s cassette rack. Each profile is modelled on a well-documented
+//! consumer cassette of that grade.
 //!
-//! Maxell XL-II is the reference: the tape shown on the TE-2 prototype, and
-//! the stock all profiles are normalized against (its multipliers are 1.0 so
+//! Reference Chrome is the reference: the stock all profiles are normalized against (its multipliers are 1.0 so
 //! the default sound is unchanged from before stocks existed).
 
 use super::TapeKind;
@@ -14,21 +15,21 @@ use super::TapeKind;
 pub enum TapeStock {
     // Premium: slow aging, low hiss, generous headroom.
     #[default]
-    MaxellXlii,
-    TdkSa,
-    TdkMa,
-    SonyMetalEs,
-    BasfChromeMaxima,
-    NakamichiExii,
+    ReferenceChrome,
+    StudioChrome,
+    MetalMaster,
+    PureMetal,
+    ChromeSupreme,
+    PrecisionII,
     // Standard: the tapes everyone actually bought.
-    TdkAd,
-    MaxellUdii,
-    SonyUx,
+    DailyFerric,
+    EverydayChrome,
+    StandardII,
     // Budget: sheds oxide fast, hissy, saturates early.
-    TdkD,
-    SonyHf,
-    RealisticSupertape,
-    Memorex,
+    BargainFerric,
+    BudgetFerric,
+    DrugstoreSpecial,
+    FleaMarket,
     Generic,
 }
 
@@ -52,19 +53,19 @@ pub struct StockProfile {
 
 impl TapeStock {
     pub const ALL: [TapeStock; 14] = [
-        TapeStock::MaxellXlii,
-        TapeStock::TdkSa,
-        TapeStock::TdkMa,
-        TapeStock::SonyMetalEs,
-        TapeStock::BasfChromeMaxima,
-        TapeStock::NakamichiExii,
-        TapeStock::TdkAd,
-        TapeStock::MaxellUdii,
-        TapeStock::SonyUx,
-        TapeStock::TdkD,
-        TapeStock::SonyHf,
-        TapeStock::RealisticSupertape,
-        TapeStock::Memorex,
+        TapeStock::ReferenceChrome,
+        TapeStock::StudioChrome,
+        TapeStock::MetalMaster,
+        TapeStock::PureMetal,
+        TapeStock::ChromeSupreme,
+        TapeStock::PrecisionII,
+        TapeStock::DailyFerric,
+        TapeStock::EverydayChrome,
+        TapeStock::StandardII,
+        TapeStock::BargainFerric,
+        TapeStock::BudgetFerric,
+        TapeStock::DrugstoreSpecial,
+        TapeStock::FleaMarket,
         TapeStock::Generic,
     ];
 
@@ -79,19 +80,19 @@ impl TapeStock {
             label,
         };
         match self {
-            TapeStock::MaxellXlii => p(60.0, 0.00, 1.00, 1.00, II, "MAXELL XL-II"),
-            TapeStock::TdkSa => p(60.0, 0.00, 0.97, 0.97, II, "TDK SA"),
-            TapeStock::TdkMa => p(65.0, 0.00, 0.88, 0.85, IV, "TDK MA"),
-            TapeStock::SonyMetalEs => p(65.0, 0.00, 0.90, 0.87, IV, "SONY METAL-ES"),
-            TapeStock::BasfChromeMaxima => p(55.0, 0.02, 1.02, 0.98, II, "BASF CHROME MAXIMA"),
-            TapeStock::NakamichiExii => p(55.0, 0.00, 0.98, 0.96, II, "NAKAMICHI EX-II"),
-            TapeStock::TdkAd => p(40.0, 0.04, 1.10, 1.05, I, "TDK AD"),
-            TapeStock::MaxellUdii => p(40.0, 0.03, 1.06, 1.03, II, "MAXELL UD-II"),
-            TapeStock::SonyUx => p(40.0, 0.04, 1.08, 1.04, II, "SONY UX"),
-            TapeStock::TdkD => p(25.0, 0.07, 1.18, 1.12, I, "TDK D"),
-            TapeStock::SonyHf => p(22.0, 0.09, 1.22, 1.15, I, "SONY HF"),
-            TapeStock::RealisticSupertape => p(18.0, 0.14, 1.32, 1.20, I, "REALISTIC SUPERTAPE"),
-            TapeStock::Memorex => p(18.0, 0.16, 1.35, 1.22, I, "MEMOREX"),
+            TapeStock::ReferenceChrome => p(60.0, 0.00, 1.00, 1.00, II, "REFERENCE CHROME"),
+            TapeStock::StudioChrome => p(60.0, 0.00, 0.97, 0.97, II, "STUDIO CHROME"),
+            TapeStock::MetalMaster => p(65.0, 0.00, 0.88, 0.85, IV, "METAL MASTER"),
+            TapeStock::PureMetal => p(65.0, 0.00, 0.90, 0.87, IV, "PURE METAL 60"),
+            TapeStock::ChromeSupreme => p(55.0, 0.02, 1.02, 0.98, II, "CHROME SUPREME"),
+            TapeStock::PrecisionII => p(55.0, 0.00, 0.98, 0.96, II, "PRECISION II"),
+            TapeStock::DailyFerric => p(40.0, 0.04, 1.10, 1.05, I, "DAILY FERRIC"),
+            TapeStock::EverydayChrome => p(40.0, 0.03, 1.06, 1.03, II, "EVERYDAY CHROME"),
+            TapeStock::StandardII => p(40.0, 0.04, 1.08, 1.04, II, "STANDARD II"),
+            TapeStock::BargainFerric => p(25.0, 0.07, 1.18, 1.12, I, "BARGAIN FERRIC"),
+            TapeStock::BudgetFerric => p(22.0, 0.09, 1.22, 1.15, I, "BUDGET FERRIC"),
+            TapeStock::DrugstoreSpecial => p(18.0, 0.14, 1.32, 1.20, I, "DRUGSTORE SPECIAL"),
+            TapeStock::FleaMarket => p(18.0, 0.16, 1.35, 1.22, I, "FLEA MARKET 60"),
             TapeStock::Generic => p(15.0, 0.20, 1.45, 1.28, I, "NO-NAME FERRIC"),
         }
     }
@@ -103,9 +104,9 @@ mod tests {
 
     #[test]
     fn reference_stock_is_transparent() {
-        // Maxell XL-II must not color the default sound: it existed before
+        // Reference Chrome must not color the default sound: it existed before
         // stocks did.
-        let p = TapeStock::MaxellXlii.profile();
+        let p = TapeStock::ReferenceChrome.profile();
         assert_eq!(p.condition_add, 0.0);
         assert_eq!(p.noise_mul, 1.0);
         assert_eq!(p.drive_mul, 1.0);
@@ -123,7 +124,7 @@ mod tests {
             assert!((0.5..=2.0).contains(&p.noise_mul));
             assert!((0.5..=2.0).contains(&p.drive_mul));
         }
-        let xlii = TapeStock::MaxellXlii.profile();
+        let xlii = TapeStock::ReferenceChrome.profile();
         let generic = TapeStock::Generic.profile();
         assert!(generic.aging_seconds < xlii.aging_seconds / 2.0);
         assert!(generic.noise_mul > xlii.noise_mul);

@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- RE-DEEMER VCV panel: print ground plane. Full-bleed near-black
+     faceplate, section rules, cycle-section box, jack-field plates.
+     All text + cassette/VU are drawn at runtime by the module. -->
+<svg xmlns="http://www.w3.org/2000/svg" width="284.48mm" height="128.5mm" viewBox="0 0 284.48 128.5">
+  <rect x="0" y="0" width="284.48" height="128.5" fill="#121213"/>
+  <line x1="8" y1="69" x2="276.5" y2="69" stroke="#d8d4cc" stroke-width="0.35" opacity="0.3"/>
+  <rect x="232" y="29.5" width="46" height="36" rx="2" fill="none" stroke="#d8d4cc" stroke-width="0.35" opacity="0.25"/>
+  <rect x="11" y="106" width="20" height="22" rx="2" fill="#1a1a1c" stroke="#2a2a2c" stroke-width="0.3"/>
+  <rect x="35" y="106" width="69" height="22" rx="2" fill="#1a1a1c" stroke="#2a2a2c" stroke-width="0.3"/>
+  <rect x="108.5" y="106" width="50" height="22" rx="2" fill="#1a1a1c" stroke="#2a2a2c" stroke-width="0.3"/>
+  <rect x="164.5" y="106" width="40.5" height="22" rx="2" fill="#1a1a1c" stroke="#2a2a2c" stroke-width="0.3"/>
+  <rect x="209" y="106" width="40.5" height="22" rx="2" fill="#1a1a1c" stroke="#2a2a2c" stroke-width="0.3"/>
+  <rect x="253.9" y="106" width="19.7" height="22" rx="2" fill="#1a1a1c" stroke="#2a2a2c" stroke-width="0.3"/>
+</svg>

@@ -62,7 +62,7 @@ fn main() {
             .store(true, std::sync::atomic::Ordering::Relaxed);
         *shared.update_info.lock().unwrap() = Some((
             "1.1.2".to_string(),
-            "https://naturarum.github.io/re-deemer/".to_string(),
+            "https://naturarum.dev/re-deemer/".to_string(),
         ));
     }
 

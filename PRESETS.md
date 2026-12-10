@@ -1,8 +1,11 @@
-# Space Case TE-2 — Factory Patches
+# RE-DEEMER — Factory Patches
 
 Sixteen panel recipes, drawn from the use cases in the original TE-2
-documentation. Anything not listed stays at its default. Save them as host
-presets after dialing in.
+documentation. Since v1.2 they ship inside the plug-in: SETUP, PRESETS,
+FACTORY. Anything not listed loads at its default. The table the plug-in
+uses is `FACTORY` in `crates/te2-plugin/src/presets.rs`; where a recipe says
+"to taste" or asks for host sync, the factory version picks a fixed starting
+value.
 
 ---
 

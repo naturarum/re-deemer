@@ -57,6 +57,9 @@ pub struct OtaLowpass {
     /// so re-setting cutoff/res never disturbs it.
     comp: f32,
     rng: u32,
+    /// (sample_rate, fc) the cutoff coefficient was last computed for, so a
+    /// per-sample `set` with a still cutoff skips the `tan`.
+    tuned: (f32, f32),
 }
 
 impl Default for OtaLowpass {
@@ -67,6 +70,7 @@ impl Default for OtaLowpass {
             k: 0.0,
             comp: DEFAULT_RES_COMP,
             rng: 0x6A09_E667,
+            tuned: (0.0, 0.0),
         }
     }
 }
@@ -75,8 +79,11 @@ impl OtaLowpass {
     /// `res` 0..1; oscillation onset around 0.93.
     pub fn set(&mut self, sample_rate: f32, fc: f32, res: f32) {
         let fc = fc.clamp(20.0, sample_rate * 0.45);
-        let g = (std::f32::consts::PI * fc / sample_rate).tan();
-        self.big_g = g / (1.0 + g);
+        if self.tuned != (sample_rate, fc) {
+            let g = (std::f32::consts::PI * fc / sample_rate).tan();
+            self.big_g = g / (1.0 + g);
+            self.tuned = (sample_rate, fc);
+        }
         self.k = res.clamp(0.0, 1.0) * 4.3;
     }
 
@@ -131,6 +138,8 @@ impl OtaLowpass {
 pub struct OtaHighpass {
     stages: [Stage; 4],
     big_g: f32,
+    /// See `OtaLowpass::tuned`.
+    tuned: (f32, f32),
 }
 
 impl Default for OtaHighpass {
@@ -138,6 +147,7 @@ impl Default for OtaHighpass {
         Self {
             stages: [Stage::default(); 4],
             big_g: 0.5,
+            tuned: (0.0, 0.0),
         }
     }
 }
@@ -145,8 +155,11 @@ impl Default for OtaHighpass {
 impl OtaHighpass {
     pub fn set(&mut self, sample_rate: f32, fc: f32) {
         let fc = fc.clamp(10.0, sample_rate * 0.45);
-        let g = (std::f32::consts::PI * fc / sample_rate).tan();
-        self.big_g = g / (1.0 + g);
+        if self.tuned != (sample_rate, fc) {
+            let g = (std::f32::consts::PI * fc / sample_rate).tan();
+            self.big_g = g / (1.0 + g);
+            self.tuned = (sample_rate, fc);
+        }
     }
 
     #[inline]

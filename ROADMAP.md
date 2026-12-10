@@ -1,4 +1,4 @@
-# Space Case TE-2 — Roadmap
+# RE-DEEMER — Roadmap
 
 Post-1.0 features, in rough priority order.
 
@@ -7,8 +7,8 @@ Post-1.0 features, in rough priority order.
 > drifted slightly from the sketches below (the overlay opens from the TE-2
 > logo *and* a SETUP button; standard-grade stocks were added; the short-lived
 > interface-scale selector from 1.0.3 was later removed). §4 the preset browser
-> is the **v1.1** work in progress — the save/load mechanism is built; the 16
-> factory sounds remain. The sections are kept for the original reasoning.
+> shipped in **v1.1** (user presets) and **v1.2** (the 16 factory sounds).
+> The VCV Rack module shipped with v1.2 (`rack/`). The sections are kept for the original reasoning.
 
 ---
 
@@ -143,7 +143,7 @@ is a separate effort:
 
 ## Later / smaller
 
-- Windows build + CI matrix (buildable from this tree; untested).
+- Windows build + CI matrix (done: CI builds and validates both on every release).
 - Developer ID codesign + notarization for distribution.
 - Per-set CV-style cross-patching (the hardware's "semi-modular" routing),
   reimagined as internal mod routing since plugins have no CV jacks.

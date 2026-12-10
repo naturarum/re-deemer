@@ -42,7 +42,7 @@ pub struct Te2CParams {
     pub out_drive: f32,
     /// 0 = I (normal), 1 = II (chrome), 2 = IV (metal).
     pub tape_kind: i32,
-    /// Index into the stock list, header order (0 = Maxell XL-II).
+    /// Index into the stock list, header order (0 = Reference Chrome).
     pub stock: i32,
     pub aging_on: bool,
     pub aging_freeze: bool,
@@ -100,7 +100,7 @@ pub struct Te2CParams {
 fn stock_from_i32(v: i32) -> TapeStock {
     *TapeStock::ALL
         .get(v.clamp(0, TapeStock::ALL.len() as i32 - 1) as usize)
-        .unwrap_or(&TapeStock::MaxellXlii)
+        .unwrap_or(&TapeStock::ReferenceChrome)
 }
 
 fn to_engine_params(c: &Te2CParams) -> EngineParams {
@@ -351,6 +351,19 @@ pub unsafe extern "C" fn te2_eject(h: *mut Te2Handle) {
     }
 }
 
+/// Run 1 (mono fast path, about half the CPU) or 2 audio channels. In mono,
+/// `te2_process` ignores `in_r` and writes the left result to both outputs.
+/// Call from the audio thread, like `te2_set_params`.
+///
+/// # Safety
+/// `h` must be valid.
+#[no_mangle]
+pub unsafe extern "C" fn te2_set_channels(h: *mut Te2Handle, channels: i32) {
+    if let Some(h) = h.as_mut() {
+        h.engine.set_channels(if channels <= 1 { 1 } else { 2 });
+    }
+}
+
 /// # Safety
 /// `h` must be valid.
 #[no_mangle]
@@ -451,22 +464,22 @@ pub unsafe extern "C" fn te2_set_values(
 pub extern "C" fn te2_stock_label(index: i32) -> *const std::os::raw::c_char {
     // Static, NUL-terminated copies of the stock labels, header order.
     const LABELS: [&[u8]; 14] = [
-        b"MAXELL XL-II ",
-        b"TDK SA ",
-        b"TDK MA ",
-        b"SONY METAL-ES ",
-        b"BASF CHROME MAXIMA ",
-        b"NAKAMICHI EX-II ",
-        b"TDK AD ",
-        b"MAXELL UD-II ",
-        b"SONY UX ",
-        b"TDK D ",
-        b"SONY HF ",
-        b"REALISTIC SUPERTAPE ",
-        b"MEMOREX ",
-        b"NO-NAME FERRIC ",
+        b"REFERENCE CHROME\0",
+        b"STUDIO CHROME\0",
+        b"METAL MASTER\0",
+        b"PURE METAL 60\0",
+        b"CHROME SUPREME\0",
+        b"PRECISION II\0",
+        b"DAILY FERRIC\0",
+        b"EVERYDAY CHROME\0",
+        b"STANDARD II\0",
+        b"BARGAIN FERRIC\0",
+        b"BUDGET FERRIC\0",
+        b"DRUGSTORE SPECIAL\0",
+        b"FLEA MARKET 60\0",
+        b"NO-NAME FERRIC\0",
     ];
-    const FALLBACK: &[u8] = b"? ";
+    const FALLBACK: &[u8] = b"?\0";
     let label = LABELS
         .get(index.clamp(0, 13) as usize)
         .copied()
@@ -475,6 +488,18 @@ pub extern "C" fn te2_stock_label(index: i32) -> *const std::os::raw::c_char {
 }
 
 /// Number of tape stocks.
+/// The deck setting a stock is made for: 0 = I (normal), 1 = II (chrome),
+/// 2 = IV (metal). Lets a front-end set its tape-type switch when the
+/// cassette is changed.
+#[no_mangle]
+pub extern "C" fn te2_stock_kind(index: i32) -> i32 {
+    match stock_from_i32(index).profile().default_kind {
+        te2_dsp::tape::TapeKind::I => 0,
+        te2_dsp::tape::TapeKind::II => 1,
+        te2_dsp::tape::TapeKind::IV => 2,
+    }
+}
+
 #[no_mangle]
 pub extern "C" fn te2_stock_count() -> i32 {
     14

@@ -1,0 +1,163 @@
+# VCV Rack module builds (rack/): mac-arm64, mac-x64, win-x64, lin-x64.
+#
+# Runs when a release is published and attaches the four .vcvplugin files to
+# it, under versioned names and stable ones (the website links the stable
+# names through releases/latest/download/). Can also be dispatched by hand,
+# with a tag to attach to or without one to just produce artifacts. Pushes
+# that touch the module build it too, as a check.
+#
+# The Rust engine (te2-capi) builds natively on each runner and is linked into
+# the Rack C++ shim; the only download is the per-platform Rack SDK.
+
+name: rack
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag to attach assets to (empty = artifacts only)"
+        required: false
+        default: ""
+  push:
+    branches: [main]
+    paths:
+      - "rack/**"
+      - "crates/te2-capi/**"
+      - "crates/te2-dsp/**"
+      - ".github/workflows/rack.yml"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: rack-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  RACK_SDK_VERSION: "2.6.6"
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
+
+jobs:
+  unix:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: macos-14, platform: mac-arm64, cross: "" }
+          # mac-x64 cross-compiles on the arm64 runner: CROSS_COMPILE makes
+          # clang target x64 and names the package mac-x64; CARGO_TARGET builds
+          # the x64 Rust library.
+          - { os: macos-14, platform: mac-x64, cross: "CROSS_COMPILE=x86_64-apple-darwin CARGO_TARGET=x86_64-apple-darwin" }
+          - { os: ubuntu-22.04, platform: lin-x64, cross: "" }
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Linux build dependencies
+        if: matrix.platform == 'lin-x64'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y zstd libasound2-dev libgl-dev libjack-jackd2-dev \
+            libx11-xcb-dev libxcb1-dev libxcb-dri2-0-dev libxcb-icccm4-dev \
+            libxcursor-dev libxkbcommon-dev libxcb-shape0-dev libxcb-xfixes0-dev
+
+      - name: macOS build dependencies
+        if: startsWith(matrix.platform, 'mac')
+        run: brew install zstd || true
+
+      - name: Rust toolchain
+        run: rustup toolchain install stable --profile minimal
+
+      - name: Rust x86_64 target (mac-x64 cross)
+        if: matrix.platform == 'mac-x64'
+        run: rustup target add x86_64-apple-darwin
+
+      - name: Rack SDK
+        run: |
+          curl -fsSL "https://vcvrack.com/downloads/Rack-SDK-${RACK_SDK_VERSION}-${{ matrix.platform }}.zip" -o sdk.zip
+          unzip -q sdk.zip -d rack
+
+      - name: Package
+        working-directory: rack
+        run: make -j ${{ matrix.cross }} dist
+
+      - name: Smoke test
+        # The cross-built mac-x64 binary can't run on the arm64 host; x64
+        # engine behaviour is covered by the win-x64 and lin-x64 runs.
+        if: matrix.platform != 'mac-x64'
+        working-directory: rack
+        run: make ${{ matrix.cross }} smoke
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ReDeemer-${{ matrix.platform }}
+          path: rack/dist/*.vcvplugin
+          if-no-files-found: error
+
+  windows:
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: msys2 {0}
+    steps:
+      - name: Set up MSYS2 / MinGW64
+        uses: msys2/setup-msys2@v2
+        with:
+          msystem: MINGW64
+          path-type: inherit
+          install: >-
+            make zstd tar unzip
+            mingw-w64-x86_64-gcc
+
+      - uses: actions/checkout@v5
+
+      - name: Rust target (windows-gnu)
+        run: |
+          rustup toolchain install stable --profile minimal
+          rustup target add x86_64-pc-windows-gnu
+
+      - name: Rack SDK
+        run: |
+          curl -fsSL "https://vcvrack.com/downloads/Rack-SDK-${RACK_SDK_VERSION}-win-x64.zip" -o sdk.zip
+          unzip -q sdk.zip -d rack
+
+      - name: Build, package, smoke-test
+        working-directory: rack
+        run: |
+          make -j CARGO_TARGET=x86_64-pc-windows-gnu dist
+          make CARGO_TARGET=x86_64-pc-windows-gnu smoke
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ReDeemer-win-x64
+          path: rack/dist/*.vcvplugin
+          if-no-files-found: error
+
+  attach:
+    # Only when there is a release to attach to.
+    if: github.event_name == 'release' || (github.event_name == 'workflow_dispatch' && inputs.tag != '')
+    needs: [unix, windows]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+          merge-multiple: true
+      - name: Attach to the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.event.release.tag_name || inputs.tag }}
+        run: |
+          mkdir out
+          for f in artifacts/*.vcvplugin; do
+            # ReDeemer-2.0.0-mac-arm64.vcvplugin -> versioned + stable names
+            base=$(basename "$f" .vcvplugin)
+            platform=$(echo "$base" | sed -E 's/^ReDeemer-[0-9.]+-//')
+            version=$(echo "$base" | sed -E 's/^ReDeemer-([0-9.]+)-.*/\1/')
+            cp "$f" "out/RE-DEEMER-vcv-${version}-${platform}.vcvplugin"
+            cp "$f" "out/RE-DEEMER-vcv-${platform}.vcvplugin"
+          done
+          ls -l out
+          gh release upload "$TAG" out/* --clobber --repo "$GITHUB_REPOSITORY"

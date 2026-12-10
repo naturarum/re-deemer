@@ -1,0 +1,28 @@
+{
+  "slug": "ReDeemer",
+  "name": "RE-DEEMER",
+  "version": "2.0.0",
+  "license": "GPL-3.0-or-later",
+  "brand": "naturarum",
+  "author": "naturarum",
+  "authorUrl": "https://naturarum.dev/",
+  "pluginUrl": "https://naturarum.dev/re-deemer/",
+  "manualUrl": "https://github.com/naturarum/re-deemer/blob/main/rack/MANUAL.md",
+  "sourceUrl": "https://github.com/naturarum/re-deemer",
+  "changelogUrl": "https://github.com/naturarum/re-deemer/blob/main/CHANGELOG.md",
+  "modules": [
+    {
+      "slug": "ReDeemer",
+      "name": "RE-DEEMER",
+      "description": "Cassette tape echo, a physical model: motor with inertia, Jiles-Atherton magnetics, wow and flutter, tape aging. Feedback past 100% is bounded by the tape itself. Semi-modular: CV over the machine, and its position sequencer patches out.",
+      "tags": [
+        "Delay",
+        "Effect",
+        "Distortion",
+        "Filter",
+        "Sequencer"
+      ],
+      "manualUrl": "https://github.com/naturarum/re-deemer/blob/main/rack/MANUAL.md"
+    }
+  ]
+}

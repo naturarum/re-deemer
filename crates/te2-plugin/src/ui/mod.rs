@@ -42,6 +42,10 @@ struct EditorState {
     /// Last-loaded preset name, shown on the faceplate readout (best-effort —
     /// not invalidated when the user then turns a knob).
     current_label: Option<String>,
+    /// User preset whose ✕ was pressed once; a second press deletes it.
+    confirm_delete: Option<String>,
+    /// The last SAVE couldn't write its file (shown in the list area).
+    save_error: bool,
     /// 0..1 fade-in of the active overlay tab's body; reset to 0 on a tab switch
     /// so the new tab eases in instead of flashing.
     tab_fade: f32,
@@ -62,6 +66,8 @@ pub fn create(params: Arc<Te2Params>, shared: Arc<UiShared>) -> Option<Box<dyn E
             user_presets: crate::presets::list_user(),
             save_name: String::new(),
             current_label: None,
+            confirm_delete: None,
+            save_error: false,
             tab_fade: 1.0,
             open_secs: 0.0,
         },
@@ -123,6 +129,8 @@ pub fn draw_for_snapshot(
         user_presets: crate::presets::list_user(),
         save_name: String::new(),
         current_label: None,
+            confirm_delete: None,
+            save_error: false,
         tab_fade: 1.0,
         open_secs: 0.0,
     };
@@ -331,7 +339,7 @@ fn draw_panel_inner(
     for (i, (mode, text, accent, help)) in [
         (
             TransportMode::Echo,
-            "REC/ECHO",
+            "ECHO",
             Some(theme::LED_RED),
             "Normal mode: record + echo, erase head active.",
         ),
@@ -570,7 +578,8 @@ fn draw_panel_inner(
         Rect::from_center_size(pos2(672.0, sy), vec2(26.0, 16.0)),
         "ON",
         Some(theme::LED_RED),
-        "Engage the Gray set.",
+        "Engage the Gray set: its faders take over the selected control \
+         on positions 2-8.",
     );
     widgets::switch3(
         ui,
@@ -588,7 +597,8 @@ fn draw_panel_inner(
         Rect::from_center_size(pos2(812.0, sy), vec2(26.0, 16.0)),
         "ON",
         Some(theme::LED_RED),
-        "Engage the Black set.",
+        "Engage the Black set: its faders take over the selected control \
+         on positions 2-8.",
     );
 
     // --- Fader matrix: positions 2-8 x White/Gray/Black ---
@@ -607,7 +617,7 @@ fn draw_panel_inner(
             ui,
             pos2(cx, 198.0),
             &format!("{}", col + 2),
-            9.5,
+            9.0,
             theme::INK,
         );
         widgets::fader(
@@ -617,7 +627,9 @@ fn draw_panel_inner(
             pos2(cx - 18.0, 260.0),
             96.0,
             theme::CAP_WHITE,
-            "White set value for this position.",
+            "White set value for this position. When the cycle (or a 1-8 \
+             button) lands on this column, the set's target glides here \
+             over the drift time.",
         );
         widgets::fader(
             ui,
@@ -626,7 +638,9 @@ fn draw_panel_inner(
             pos2(cx, 260.0),
             96.0,
             theme::CAP_GRAY,
-            "Gray set value for this position.",
+            "Gray set value for this position. When the cycle (or a 1-8 \
+             button) lands on this column, the set's target glides here \
+             over the drift time.",
         );
         widgets::fader(
             ui,
@@ -635,7 +649,9 @@ fn draw_panel_inner(
             pos2(cx + 18.0, 260.0),
             96.0,
             theme::CAP_BLACK,
-            "Black set value for this position.",
+            "Black set value for this position. When the cycle (or a 1-8 \
+             button) lands on this column, the set's target glides here \
+             over the drift time.",
         );
         widgets::led(
             ui,
@@ -738,7 +754,7 @@ fn draw_panel_inner(
         bxk(2.0),
         18.0,
         "TP LVL",
-        "Level of all tape sound at the output.",
+        "Level of the tape echo: the wet signal.",
     );
     widgets::knob(
         ui,
@@ -838,7 +854,7 @@ fn draw_panel_inner(
         setter,
         &params.tape_type,
         pos2(900.0, rcy2),
-        ["NM", "CH", "MT"],
+        ["I", "II", "IV"],
         None,
         "The deck's tape-type setting (bias/EQ): I Normal (warm, saturates \
          early), II Chrome (cleaner), IV Metal (most headroom). Picking a \
@@ -882,7 +898,7 @@ fn draw_panel_inner(
         pos2(1028.0, rcy2),
         15.0,
         "OUT",
-        "Output trim, -24 to +6 dB.",
+        "Final output level, after the drive stage. -24 to +6 dB.",
     );
 
     // Quiet footer.
@@ -890,7 +906,7 @@ fn draw_panel_inner(
         pos2(panel.center().x, panel.bottom() - 8.0),
         Align2::CENTER_CENTER,
         "CASSETTE  TAPE  ECHO",
-        FontId::monospace(7.5),
+        FontId::monospace(8.0),
         Color32::from_rgb(0x4A, 0x48, 0x44),
     );
 
@@ -1143,12 +1159,12 @@ fn draw_overlay(
             // --- Column A: premium + standard stocks ---
             header(ui, 300.0, 124.0, "PREMIUM  ·  ~1 H TO WORN");
             for (i, s) in [
-                TapeStockParam::MaxellXlii,
-                TapeStockParam::TdkSa,
-                TapeStockParam::TdkMa,
-                TapeStockParam::SonyMetalEs,
-                TapeStockParam::BasfChromeMaxima,
-                TapeStockParam::NakamichiExii,
+                TapeStockParam::ReferenceChrome,
+                TapeStockParam::StudioChrome,
+                TapeStockParam::MetalMaster,
+                TapeStockParam::PureMetal,
+                TapeStockParam::ChromeSupreme,
+                TapeStockParam::PrecisionII,
             ]
             .into_iter()
             .enumerate()
@@ -1157,9 +1173,9 @@ fn draw_overlay(
             }
             header(ui, 300.0, 296.0, "STANDARD  ·  ~40 MIN");
             for (i, s) in [
-                TapeStockParam::TdkAd,
-                TapeStockParam::MaxellUdii,
-                TapeStockParam::SonyUx,
+                TapeStockParam::DailyFerric,
+                TapeStockParam::EverydayChrome,
+                TapeStockParam::StandardII,
             ]
             .into_iter()
             .enumerate()
@@ -1170,10 +1186,10 @@ fn draw_overlay(
             // --- Column B: budget stocks ---
             header(ui, 532.0, 124.0, "BUDGET  ·  ~20 MIN");
             for (i, s) in [
-                TapeStockParam::TdkD,
-                TapeStockParam::SonyHf,
-                TapeStockParam::RealisticSupertape,
-                TapeStockParam::Memorex,
+                TapeStockParam::BargainFerric,
+                TapeStockParam::BudgetFerric,
+                TapeStockParam::DrugstoreSpecial,
+                TapeStockParam::FleaMarket,
                 TapeStockParam::Generic,
             ]
             .into_iter()
@@ -1228,7 +1244,13 @@ fn draw_overlay(
                 format!(
                     "WEAR {:>3.0}%{}",
                     age * 100.0,
-                    if aging_on { "" } else { "  · BYPASSED" }
+                    if !aging_on {
+                        "  · BYPASSED"
+                    } else if params.aging_freeze.value() {
+                        "  · FROZEN"
+                    } else {
+                        ""
+                    }
                 ),
                 FontId::monospace(8.5),
                 theme::INK_DIM,
@@ -1309,9 +1331,12 @@ fn draw_overlay(
                 presets_body(
                     ui,
                     card,
+                    params,
                     &sel,
                     &users,
                     &mut state.save_name,
+                    &mut state.confirm_delete,
+                    state.save_error,
                     &mut load,
                     &mut del,
                     &mut do_save,
@@ -1341,10 +1366,12 @@ fn draw_overlay(
         let trimmed = state.save_name.trim().to_string();
         if !trimmed.is_empty() {
             let values = crate::presets::capture(params);
-            let _ = crate::presets::save(&trimmed, &values);
+            state.save_error = crate::presets::save(&trimmed, &values).is_err();
             state.user_presets = crate::presets::list_user();
-            state.current_label = Some(trimmed);
-            state.save_name.clear();
+            if !state.save_error {
+                state.current_label = Some(trimmed);
+                state.save_name.clear();
+            }
         }
     }
     if close {
@@ -1352,79 +1379,51 @@ fn draw_overlay(
     }
 }
 
-/// The USER-presets body for the PRESETS tab: a name field + SAVE to capture
-/// the current sound, then the saved list (click to load, ✕ to delete). The
-/// scrim / card / tab bar are owned by `draw_overlay`; loads and saves are
-/// resolved there (through the ParamSetter channel, so the tape and window are
-/// untouched). Records its actions into the out-params. (Factory presets are
-/// roadmapped; this tab leaves no space for them yet.)
+/// The PRESETS tab body: FACTORY sounds on the left, the user's own on the
+/// right (name field + SAVE, then the saved list; ✕ twice to delete). Both
+/// lists scroll. The scrim / card / tab bar are owned by `draw_overlay`; loads
+/// and saves are resolved there (through the ParamSetter channel, so the tape
+/// and window are untouched). Records its actions into the out-params.
 #[allow(clippy::too_many_arguments)]
 fn presets_body(
     ui: &mut egui::Ui,
     card: Rect,
+    params: &Te2Params,
     sel: &Option<String>,
     users: &[crate::presets::UserPreset],
     save_name: &mut String,
+    confirm_delete: &mut Option<String>,
+    save_error: bool,
     load: &mut Option<(String, std::collections::BTreeMap<String, f32>)>,
     del: &mut Option<String>,
     do_save: &mut bool,
 ) {
-    // One centered panel (matches the MACHINE tab's recessed insets).
-    let panel = Rect::from_min_max(pos2(290.0, 114.0), pos2(790.0, 462.0));
-    ui.painter()
-        .rect_filled(panel, 5.0, Color32::from_rgb(0x10, 0x10, 0x12));
-    ui.painter().rect_stroke(
-        panel,
-        5.0,
-        Stroke::new(1.0, theme::PANEL_EDGE),
-        StrokeKind::Inside,
-    );
-
-    // Save row at the top, where saved presets appear.
-    let name_rect = Rect::from_min_size(pos2(330.0, 134.0), vec2(318.0, 24.0));
-    ui.put(
-        name_rect,
-        egui::TextEdit::singleline(save_name)
-            .hint_text("name this sound")
-            .font(FontId::monospace(11.0)),
-    );
-    let save_btn = widgets::action_button(
-        ui,
-        Rect::from_center_size(pos2(714.0, 146.0), vec2(60.0, 24.0)),
-        "SAVE",
-        false,
-        Some(theme::LED_YELLOW),
-        "Save the current sound as a user preset.",
-    );
-    if save_btn.clicked() {
-        *do_save = true;
-    }
-    ui.painter().line_segment(
-        [pos2(330.0, 172.0), pos2(750.0, 172.0)],
-        Stroke::new(1.0, theme::PANEL_EDGE),
-    );
-
-    if users.is_empty() {
-        ui.painter().text(
-            pos2(540.0, 252.0),
-            Align2::CENTER_CENTER,
-            "nothing saved yet",
-            FontId::monospace(9.0),
+    const ROW_H: f32 = 17.0;
+    // Two recessed insets on the MACHINE tab's column grid.
+    let left = Rect::from_min_max(pos2(194.0, 122.0), pos2(530.0, 462.0));
+    let right = Rect::from_min_max(pos2(550.0, 122.0), pos2(886.0, 462.0));
+    for (panel, title) in [(left, "FACTORY"), (right, "YOUR SOUNDS")] {
+        ui.painter()
+            .rect_filled(panel, 5.0, Color32::from_rgb(0x10, 0x10, 0x12));
+        ui.painter().rect_stroke(
+            panel,
+            5.0,
+            Stroke::new(1.0, theme::PANEL_EDGE),
+            StrokeKind::Inside,
+        );
+        widgets::label(
+            ui,
+            pos2(panel.center().x, panel.top() + 14.0),
+            title,
+            9.0,
             theme::INK_DIM,
         );
-        ui.painter().text(
-            pos2(540.0, 270.0),
-            Align2::CENTER_CENTER,
-            "name the current sound above, then SAVE",
-            FontId::monospace(7.5),
-            theme::INK_DIM.gamma_multiply(0.8),
-        );
     }
-    for (i, up) in users.iter().take(12).enumerate() {
-        let y = 184.0 + i as f32 * 22.0;
-        let rect = Rect::from_min_size(pos2(330.0, y), vec2(420.0, 20.0));
-        let resp = ui.allocate_rect(rect, Sense::click());
-        let is_sel = sel.as_deref() == Some(up.name.as_str());
+
+    // One preset row inside a scrolling list; returns (row response, rect).
+    let row = |ui: &mut egui::Ui, name: &str, is_sel: bool, dim_text: Option<&str>| {
+        let (rect, resp) =
+            ui.allocate_exact_size(vec2(ui.available_width(), ROW_H), Sense::click());
         let bg = if is_sel {
             theme::KNOB_EDGE
         } else if resp.hovered() {
@@ -1436,32 +1435,158 @@ fn presets_body(
         ui.painter().text(
             pos2(rect.left() + 8.0, rect.center().y),
             Align2::LEFT_CENTER,
-            &up.name,
+            dim_text.unwrap_or(name),
             FontId::monospace(8.5),
-            if is_sel { theme::INK } else { theme::INK_DIM },
+            if dim_text.is_some() {
+                theme::LED_RED
+            } else if is_sel {
+                theme::INK
+            } else {
+                theme::INK_DIM
+            },
         );
-        // Delete ✕ on the right.
-        let d_rect =
-            Rect::from_center_size(pos2(rect.right() - 12.0, rect.center().y), vec2(16.0, 16.0));
-        let d_resp = ui.allocate_rect(d_rect, Sense::click());
-        let d_color = if d_resp.hovered() {
-            theme::LED_RED
-        } else {
-            theme::INK_DIM
-        };
-        let dc = d_rect.center();
-        for (a, b) in [
-            (dc + vec2(-3.5, -3.5), dc + vec2(3.5, 3.5)),
-            (dc + vec2(-3.5, 3.5), dc + vec2(3.5, -3.5)),
-        ] {
-            ui.painter().line_segment([a, b], Stroke::new(1.4, d_color));
+        (resp, rect)
+    };
+    let scroll = |ui: &mut egui::Ui, salt: &str, rect: Rect, add: &mut dyn FnMut(&mut egui::Ui)| {
+        ui.scope_builder(egui::UiBuilder::new().max_rect(rect), |ui| {
+            egui::ScrollArea::vertical()
+                .id_salt(salt)
+                .auto_shrink([false, false])
+                .show(ui, |ui| {
+                    ui.spacing_mut().item_spacing = vec2(0.0, 1.5);
+                    add(ui);
+                });
+        });
+    };
+
+    // --- Factory column ---
+    let f_list = Rect::from_min_max(
+        pos2(left.left() + 14.0, left.top() + 30.0),
+        pos2(left.right() - 8.0, left.bottom() - 10.0),
+    );
+    scroll(ui, "te2-factory", f_list, &mut |ui| {
+        for fp in crate::presets::FACTORY {
+            let is_sel = sel.as_deref() == Some(fp.name);
+            let (resp, _) = row(ui, fp.name, is_sel, None);
+            if resp.clicked() {
+                *load = Some((
+                    fp.name.to_string(),
+                    crate::presets::factory_values(params, fp),
+                ));
+            }
         }
-        if d_resp.clicked() {
-            *del = Some(up.name.clone());
-        } else if resp.clicked() {
-            *load = Some((up.name.clone(), up.values.clone()));
-        }
+    });
+
+    // --- User column: save row, then the saved list ---
+    let name_rect = Rect::from_min_size(
+        pos2(right.left() + 14.0, right.top() + 30.0),
+        vec2(right.width() - 28.0 - 68.0, 24.0),
+    );
+    let edit = ui.put(
+        name_rect,
+        egui::TextEdit::singleline(save_name)
+            .hint_text("name this sound")
+            .font(FontId::monospace(11.0)),
+    );
+    if edit.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter)) {
+        *do_save = true;
     }
+    let save_btn = widgets::action_button(
+        ui,
+        Rect::from_center_size(
+            pos2(right.right() - 14.0 - 30.0, name_rect.center().y),
+            vec2(60.0, 24.0),
+        ),
+        "SAVE",
+        false,
+        Some(theme::LED_YELLOW),
+        "Save the current sound as a user preset (Enter works too). A preset \
+         with the same name is replaced.",
+    );
+    if save_btn.clicked() {
+        *do_save = true;
+    }
+    let rule_y = name_rect.bottom() + 20.0;
+    ui.painter().line_segment(
+        [pos2(right.left() + 14.0, rule_y), pos2(right.right() - 14.0, rule_y)],
+        Stroke::new(1.0, theme::PANEL_EDGE),
+    );
+
+    if save_error {
+        ui.painter().text(
+            pos2(right.center().x, right.center().y),
+            Align2::CENTER_CENTER,
+            "couldn't write the preset file",
+            FontId::monospace(9.0),
+            theme::LED_RED,
+        );
+    } else if users.is_empty() {
+        ui.painter().text(
+            pos2(right.center().x, right.center().y - 9.0),
+            Align2::CENTER_CENTER,
+            "nothing saved yet",
+            FontId::monospace(9.0),
+            theme::INK_DIM,
+        );
+        ui.painter().text(
+            pos2(right.center().x, right.center().y + 9.0),
+            Align2::CENTER_CENTER,
+            "name the current sound above, then SAVE",
+            FontId::monospace(8.0),
+            theme::INK_DIM.gamma_multiply(0.8),
+        );
+    }
+    let u_list = Rect::from_min_max(
+        pos2(right.left() + 14.0, rule_y + 10.0),
+        pos2(right.right() - 8.0, right.bottom() - 10.0),
+    );
+    let mut next_confirm = confirm_delete.clone();
+    scroll(ui, "te2-user", u_list, &mut |ui| {
+        for (i, up) in users.iter().enumerate() {
+            let is_sel = sel.as_deref() == Some(up.name.as_str());
+            let armed = confirm_delete.as_deref() == Some(up.name.as_str());
+            let (resp, rect) = row(
+                ui,
+                &up.name,
+                is_sel,
+                if armed { Some("delete?  press \u{2715} again") } else { None },
+            );
+            // Delete ✕ on the right: first press arms, second deletes.
+            let d_rect = Rect::from_center_size(
+                pos2(rect.right() - 12.0, rect.center().y),
+                vec2(18.0, 18.0),
+            );
+            let d_resp = ui.interact(d_rect, ui.id().with(("del", i)), Sense::click());
+            let d_color = if armed || d_resp.hovered() {
+                theme::LED_RED
+            } else {
+                theme::INK_DIM
+            };
+            let dc = d_rect.center();
+            for (a, b) in [
+                (dc + vec2(-3.5, -3.5), dc + vec2(3.5, 3.5)),
+                (dc + vec2(-3.5, 3.5), dc + vec2(3.5, -3.5)),
+            ] {
+                ui.painter().line_segment([a, b], Stroke::new(1.4, d_color));
+            }
+            if d_resp.clicked() {
+                if armed {
+                    *del = Some(up.name.clone());
+                    next_confirm = None;
+                } else {
+                    next_confirm = Some(up.name.clone());
+                }
+            } else if resp.clicked() {
+                if armed {
+                    next_confirm = None; // clicking the row backs out
+                } else {
+                    *load = Some((up.name.clone(), up.values.clone()));
+                    next_confirm = None;
+                }
+            }
+        }
+    });
+    *confirm_delete = next_confirm;
 
     ui.painter().text(
         pos2(card.center().x, card.bottom() - 14.0),

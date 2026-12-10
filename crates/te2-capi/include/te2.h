@@ -25,10 +25,10 @@ typedef struct te2_handle te2_handle;
 
 /* Enum mappings:
  *   tape_kind:        0 = I (normal), 1 = II (chrome), 2 = IV (metal)
- *   stock:            0 Maxell XL-II, 1 TDK SA, 2 TDK MA, 3 Sony Metal-ES,
- *                     4 BASF Chrome Maxima, 5 Nakamichi EX-II, 6 TDK AD,
- *                     7 Maxell UD-II, 8 Sony UX, 9 TDK D, 10 Sony HF,
- *                     11 Realistic Supertape, 12 Memorex, 13 no-name ferric
+ *   stock:            0 Reference Chrome, 1 Studio Chrome, 2 Metal Master, 3 Pure Metal 60,
+ *                     4 Chrome Supreme, 5 Precision II, 6 Daily Ferric,
+ *                     7 Everyday Chrome, 8 Standard II, 9 Bargain Ferric, 10 Budget Ferric,
+ *                     11 Drugstore Special, 12 Flea Market 60, 13 no-name ferric
  *   os_factor:        0 = 2x, 1 = 4x, 2 = 8x
  *   white_target:     0 time, 1 resonance, 2 mod speed
  *   gray_target:      0 feedback, 1 mod amount, 2 LPF
@@ -104,6 +104,11 @@ void te2_set_params(te2_handle *h, const te2_params *p);
 void te2_process(te2_handle *h, float in_l, float in_r,
                  float *out_l, float *out_r);
 
+/* Run 1 (mono fast path, about half the CPU) or 2 audio channels. In mono,
+ * te2_process ignores in_r and writes the left result to both outputs; that
+ * result is bit-identical to the stereo path's left channel. Audio thread. */
+void te2_set_channels(te2_handle *h, int32_t channels);
+
 void te2_eject(te2_handle *h);
 void te2_reset(te2_handle *h);
 
@@ -114,9 +119,12 @@ bool te2_take_eoc(te2_handle *h);
 /* The three sets' drift-slewed values, normalized 0..1 (Set CV outputs).
  * Output pointers may be NULL to skip. */
 void te2_set_values(const te2_handle *h, float *white, float *gray, float *black);
-/* Static label of a tape stock (header order), e.g. "MAXELL XL-II". */
+/* Static label of a tape stock (header order), e.g. "REFERENCE CHROME". */
 const char *te2_stock_label(int32_t index);
 int32_t te2_stock_count(void);
+/* The deck setting a stock is made for (tape_kind mapping above), so a
+ * front-end can set its tape-type switch when the cassette is changed. */
+int32_t te2_stock_kind(int32_t index);
 
 float te2_vu(const te2_handle *h);
 double te2_motor_speed(const te2_handle *h);

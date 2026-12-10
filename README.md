@@ -4,7 +4,7 @@ A software realization of a cassette tape echo instrument that was announced
 around 2018, pre-ordered by many, and never shipped. The preorder, redeemed:
 free, for everyone who waited.
 
-**[Website & download](https://naturarum.github.io/re-deemer/)** ·
+**[Website & download](https://naturarum.dev/re-deemer/)** ·
 **[Latest release](https://github.com/naturarum/re-deemer/releases/latest)** ·
 **[Manual](MANUAL.md)** · **[Changelog](CHANGELOG.md)**
 
@@ -26,7 +26,7 @@ PLAY-mode manipulation fall out of the same physics.
   RK4 at 2×/4×/8× oversampling; bias blends the anhysteretic (ideally biased)
   path against the raw hysteresis loop. Tape types I/II/IV change saturation,
   EQ, self-erasure and hiss.
-- **Tape stock & aging:** fourteen real-world cassettes in three grades set
+- **Tape stock & aging:** fourteen cassettes in three grades set
   hiss, headroom and wear rate; the tape audibly ages while the transport
   rolls (wear is saved with the project, and eject loads a fresh one). The
   spools in the window move on real tape footage over a 30-minute side.
@@ -45,6 +45,14 @@ PLAY-mode manipulation fall out of the same physics.
   on the cycle's final step.
 - **Transport:** REC/ECHO, PLAY, LOOP (erase bypass = sound-on-sound
   layering), RW/FF, PAUSE, STP/EJ (double-press ejects to a fresh cassette).
+
+## VCV Rack
+
+The same engine runs as a VCV Rack 2 module in [`rack/`](rack/), with the
+hardware's patch points: CV over the deck, tape speed at 1 V/oct, and the
+fader sets as CV outputs. Build notes are in [rack/README.md](rack/README.md),
+the jack-by-jack guide in [rack/MANUAL.md](rack/MANUAL.md). The module is
+GPL-3.0-or-later; everything else here is ISC.
 
 ## Building
 
@@ -95,12 +103,13 @@ cargo run -p te2-plugin --release --features snapshot --bin te2-snapshot out.png
 | clap-validator 0.3.2 | all run, 0 failed |
 | pluginval 1.0.4, strictness 10 (VST3) | SUCCESS |
 | auval (`aumf Rdmr Ntrm`) | PASS |
-| te2-dsp test suite | 47/47 |
+| te2-dsp test suite | 52/52 |
 | Engine CPU (48 kHz stereo, 4× OS) | ~13× realtime on one Apple-silicon core |
 
 ## Notes
 
-- License: [ISC](LICENSE). `vendor/baseview` is a patched fork of
+- License: [ISC](LICENSE), except the Rack module in `rack/`, which is
+  [GPL-3.0-or-later](rack/LICENSE) as Rack plug-ins must be. `vendor/baseview` is a patched fork of
   [baseview](https://github.com/RustAudio/baseview) (MIT/Apache-2.0) fixing a
   host-KVO recursion crash; see the patch comments.
 - The `vst3` bindings are MIT/Apache-2.0, but distributing VST3 *binaries*

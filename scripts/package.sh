@@ -13,7 +13,7 @@ echo "== RE-DEEMER v${VERSION} =="
 # Keep the in-plugin update manifest in lockstep with this build's version, so
 # the notifier points users at the latest release. Regenerated from VERSION on
 # every package run — no manual edit, and it ships in the release commit.
-printf '{\n  "latest": "%s",\n  "url": "https://naturarum.github.io/re-deemer/"\n}\n' \
+printf '{\n  "latest": "%s",\n  "url": "https://naturarum.dev/re-deemer/"\n}\n' \
     "$VERSION" > docs/version.json
 echo "== update manifest -> docs/version.json (latest ${VERSION}) =="
 

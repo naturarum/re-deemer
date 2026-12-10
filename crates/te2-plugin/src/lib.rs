@@ -79,7 +79,7 @@ const POSITION_BASE_NOTE: u8 = 60;
 impl Plugin for SpaceCaseTe2 {
     const NAME: &'static str = "RE-DEEMER";
     const VENDOR: &'static str = "naturarum";
-    const URL: &'static str = "https://spacecasetapeecho.com";
+    const URL: &'static str = "https://naturarum.dev/re-deemer/";
     const EMAIL: &'static str = "deepchord@icloud.com";
     const VERSION: &'static str = env!("CARGO_PKG_VERSION");
 
@@ -112,11 +112,23 @@ impl Plugin for SpaceCaseTe2 {
 
     fn initialize(
         &mut self,
-        _audio_io_layout: &AudioIOLayout,
+        audio_io_layout: &AudioIOLayout,
         buffer_config: &BufferConfig,
         _context: &mut impl InitContext<Self>,
     ) -> bool {
-        self.engine = Some(Te2Engine::new(buffer_config.sample_rate as f64));
+        let mut engine = Te2Engine::new(buffer_config.sample_rate as f64);
+        // On a mono track, run one channel instead of computing a right
+        // channel nobody hears (identical left output, about half the CPU).
+        let mono = audio_io_layout
+            .main_output_channels
+            .is_some_and(|c| c.get() == 1);
+        engine.set_channels(if mono { 1 } else { 2 });
+        self.engine = Some(engine);
+        // The new engine starts with fresh tape. Forget what we last mirrored
+        // so process() re-seeds it from the persisted wear; otherwise a host
+        // re-activation (sample-rate or buffer change) would silently write
+        // age 0 back over the project's wear.
+        self.age_written = -1.0;
         true
     }
 
@@ -377,8 +389,10 @@ impl ClapPlugin for SpaceCaseTe2 {
     const CLAP_ID: &'static str = "com.naturarum.re-deemer";
     const CLAP_DESCRIPTION: Option<&'static str> =
         Some("RE-DEEMER cassette tape echo — a Space Case TE-2 tribute");
-    const CLAP_MANUAL_URL: Option<&'static str> = None;
-    const CLAP_SUPPORT_URL: Option<&'static str> = None;
+    const CLAP_MANUAL_URL: Option<&'static str> =
+        Some("https://github.com/naturarum/re-deemer/blob/main/MANUAL.md");
+    const CLAP_SUPPORT_URL: Option<&'static str> =
+        Some("https://github.com/naturarum/re-deemer/issues");
     const CLAP_FEATURES: &'static [ClapFeature] = &[
         ClapFeature::AudioEffect,
         ClapFeature::Stereo,

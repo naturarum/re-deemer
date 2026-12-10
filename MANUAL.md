@@ -1,6 +1,6 @@
 # RE-DEEMER — User Manual
 
-**Cassette tape echo · v1.0.4 · macOS / Windows / Linux (VST3 / CLAP, AU on macOS) · free**
+**Cassette tape echo · v1.2.0 · macOS / Windows / Linux (VST3 / CLAP, AU on macOS) · free**
 
 RE-DEEMER is a software realization of the Space Case TE-2, a cassette-based
 tape echo instrument designed around 2018–2019 that was pre-ordered by many
@@ -139,7 +139,7 @@ up once, not perform with.
 
 | Control | What it does |
 | --- | --- |
-| **Tape stock** | Which cassette is in the well — fourteen real-world stocks in three grades. Premium (Maxell XL-II, TDK SA/MA, Sony Metal-ES, BASF Chrome Maxima, Nakamichi EX-II) is quiet, full of headroom, and takes about an hour of rolling to wear out. Standard (TDK AD, Maxell UD-II, Sony UX) sits in the middle. Budget (TDK D, Sony HF, Realistic Supertape, Memorex, no-name ferric) hisses more, saturates earlier, and is worn in ~20 minutes. Picking a stock also flips the NM/CH/MT switch to that tape's native formulation — you can still override it on the faceplate, like mis-setting a real deck. The cassette label in the window shows what's loaded. |
+| **Tape stock** | Which cassette is in the well: fourteen stocks in three grades, with invented names. Premium (Reference Chrome, Studio Chrome, Metal Master, Pure Metal 60, Chrome Supreme, Precision II) is quiet, full of headroom, and takes about an hour of rolling to wear out. Standard (Daily Ferric, Everyday Chrome, Standard II) sits in the middle. Budget (Bargain Ferric, Budget Ferric, Drugstore Special, Flea Market 60, No-Name Ferric) hisses more, saturates earlier, and is worn in about 20 minutes. Picking a stock also flips the NM/CH/MT switch to that tape's native formulation; you can still override it on the faceplate, like mis-setting a real deck. The cassette label in the window shows what's loaded. |
 | **AGING** | Tape wears while the transport rolls: wow, dropouts and hiss creep up; top end, output and headroom fade — exactly what a cassette loop does as the oxide sheds. Wear is **saved with your project** (it's physical wear on *this* tape) and shown on the wear bar. Off = the tape stays pristine forever. |
 | **FREEZE** | Pauses the wear clock where it is: keep a perfectly broken-in tape without it getting worse. |
 | **NEW CASSETTE** | Drops in a fresh tape: wipes the loop and resets wear (same as the STP/EJ double-press). |
@@ -147,7 +147,28 @@ up once, not perform with.
 | **MECH** | Mechanism condition: wow, flutter, dropouts, bias sag. 0 = serviced, full = thrift-store wreck. |
 | **ECO / STD / ULT** | Oversampling quality of the tape magnetics (2× / 4× / 8×). |
 | **MIDI** | Lets MIDI notes C3–G3 select and gate positions (off by default so a routed keyboard doesn't move the sequencer). |
-| **INTERFACE SCALE** | Resizes the whole interface: 50 / 75 / 100 / 125 / 150 / 200% of the native 1080×560. The window resizes with it (host permitting) and the choice is saved with the plugin state. |
+
+### PRESETS tab (in the same overlay)
+
+| Area | What it does |
+| --- | --- |
+| **FACTORY** | Sixteen starting points (the recipes in `PRESETS.md`). Click one to dial it in. A factory sound sets every control it does not name back to its default, so it always lands the same way. |
+| **YOUR SOUNDS** | Type a name and press SAVE (or Enter) to keep the current sound; click a saved sound to load it. Saving under an existing name replaces it. Press a sound's **✕** twice to delete it. |
+
+A preset is a *sound*: knobs, faders, sets, filters, mod, anomaly, tape type
+and stock, transport mode. It does not carry tape wear, the output level,
+quality, or the live transport, so loading one re-dials the panel without
+ejecting your tape. Your presets are plain files in your user config folder
+(`RE-DEEMER/presets`).
+
+### Small things worth knowing
+
+- **Shift-drag** any knob or fader for fine control; **double-click** resets it.
+- Hover any control for a one-line explanation and its current value.
+- A slow red dot by SETUP means a newer version is out; the link is inside
+  SETUP. The plug-in checks about once a day and never interrupts.
+- On a mono track the plug-in runs one channel instead of two, at about half
+  the CPU. The sound is the same.
 
 ---
 

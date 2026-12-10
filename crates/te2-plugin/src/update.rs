@@ -16,10 +16,12 @@ use std::sync::atomic::Ordering;
 use std::sync::{Arc, OnceLock};
 use std::time::{SystemTime, UNIX_EPOCH};
 
-/// The manifest, served from the same host as the download links.
+/// The manifest. It stays on the project's GitHub Pages address, which every
+/// released build (1.1.2 onward) polls; the page people read is on
+/// naturarum.dev.
 const MANIFEST_URL: &str = "https://naturarum.github.io/re-deemer/version.json";
 /// Fallback opened on click if the manifest omits a URL.
-const SITE_URL: &str = "https://naturarum.github.io/re-deemer/";
+const SITE_URL: &str = "https://naturarum.dev/re-deemer/";
 /// Re-hit the network at most this often; otherwise trust the cache.
 const THROTTLE_SECS: u64 = 24 * 60 * 60;
 

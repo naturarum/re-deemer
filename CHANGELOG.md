@@ -1,5 +1,31 @@
 # Changelog
 
+## 1.2.0 — 2026-12-10
+
+- **A VCV Rack module.** RE-DEEMER now also runs in VCV Rack 2 as a 56 HP
+  module, with the patch points a plug-in cannot have: seven attenuverted CV
+  inputs, tape speed at 1 V/oct, clock and tap inputs, position CV, the three
+  fader sets as CV outputs and an end-of-cycle trigger. Free and open source
+  (GPL-3.0-or-later), in `rack/`. Its manual is `rack/MANUAL.md`.
+- **Factory presets.** The sixteen sounds from `PRESETS.md` are now in the
+  PRESETS tab, in their own column beside yours.
+- **Preset browser.** Both lists scroll (only the first twelve user presets
+  used to be reachable), deleting takes a second press of the ✕, Enter saves,
+  and a failed save says so.
+- **Half the CPU on mono tracks.** A mono instance used to compute a right
+  channel and throw it away. It now runs one channel; the output is identical.
+- **Tape wear no longer resets when the host restarts the plug-in's audio.**
+  Changing the sample rate or buffer size rebuilt the engine with fresh tape
+  and then saved that over the project's wear.
+- **The cassettes have invented names.** The fourteen stocks keep their sound,
+  their order and their saved values; Reference Chrome is the old default.
+  Automation lanes and host menus show the new names.
+- Tooltips for the set switches, faders, TP LVL and OUT say more; the wear
+  readout shows FROZEN; the plug-in reports its manual and support links to
+  CLAP hosts.
+- Small CPU trims in the filters and the flutter model, bit-identical output.
+- The website moved to <https://naturarum.dev/re-deemer/>.
+
 ## 1.1.4 — 2026-06-30
 
 - **Resonance keeps more low end.** Turning up the filter's resonance used to

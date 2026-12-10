@@ -27,6 +27,8 @@ pub struct WowFlutter {
 
     // Scrape flutter: bandpassed noise on the speed signal.
     scrape_bp: [f64; 2],
+    /// `2 r cos(w)` of the scrape resonator: fixed by the sample rate.
+    scrape_a1: f64,
 
     rng: u32,
 
@@ -52,6 +54,7 @@ impl WowFlutter {
             drift_lp_coeff: 1.0 - (-std::f64::consts::TAU * 0.4 / sample_rate).exp(),
             flutter_phases: [0.0, 1.3, 2.9, 4.1],
             scrape_bp: [0.0; 2],
+            scrape_a1: 2.0 * 0.995 * (std::f64::consts::TAU * (2_000.0 / sample_rate)).cos(),
             rng: 0x9E3779B9,
             dropout_pos: [0.0; 2],
             dropout_len: [0.0; 2],
@@ -102,10 +105,8 @@ impl WowFlutter {
         // Scrape flutter: noise bandpassed around ~2 kHz via a cheap
         // two-state resonator, very small depth.
         let noise = self.next_noise();
-        let f_bp = 2_000.0 / self.sample_rate;
         let r = 0.995;
-        let w = std::f64::consts::TAU * f_bp;
-        let bp_in = noise - 2.0 * r * w.cos() * self.scrape_bp[0] - r * r * self.scrape_bp[1];
+        let bp_in = noise - self.scrape_a1 * self.scrape_bp[0] - r * r * self.scrape_bp[1];
         let scrape_raw = bp_in - self.scrape_bp[1];
         self.scrape_bp[1] = self.scrape_bp[0];
         self.scrape_bp[0] = bp_in;

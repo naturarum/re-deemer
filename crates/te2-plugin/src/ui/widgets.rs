@@ -183,7 +183,7 @@ pub fn knob_capped<P: Param>(
         ui,
         pos2(center.x, center.y + radius + 11.0),
         text,
-        9.5,
+        9.0,
         if dim_label {
             theme::INK_DIM
         } else {
@@ -443,7 +443,7 @@ pub fn rotary_selector<P: Param>(
             center + d * (radius + 8.0),
             Align2::CENTER_CENTER,
             format!("{}", i + 1),
-            FontId::monospace(7.5),
+            FontId::monospace(8.0),
             theme::INK_DIM,
         );
     }
