@@ -45,11 +45,11 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { os: macos-14, platform: mac-arm64, cross: "" }
+          - { os: macos-15, platform: mac-arm64, cross: "" }
           # mac-x64 cross-compiles on the arm64 runner: CROSS_COMPILE makes
           # clang target x64 and names the package mac-x64; CARGO_TARGET builds
           # the x64 Rust library.
-          - { os: macos-14, platform: mac-x64, cross: "CROSS_COMPILE=x86_64-apple-darwin CARGO_TARGET=x86_64-apple-darwin" }
+          - { os: macos-15, platform: mac-x64, cross: "CROSS_COMPILE=x86_64-apple-darwin CARGO_TARGET=x86_64-apple-darwin" }
           - { os: ubuntu-22.04, platform: lin-x64, cross: "" }
     runs-on: ${{ matrix.os }}
     steps:
